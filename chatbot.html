@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KHAR AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b1020;
+    color: white;
+    font-family: Tahoma, sans-serif;
+    height: 100vh;
+    display: flex;
+}
+
+/* Sidebar */
+
+.sidebar {
+    width: 250px;
+    background: #11182b;
+    padding: 22px;
+    border-left: 1px solid #252d43;
+}
+
+.logo {
+    color: #a78bfa;
+    font-size: 24px;
+    margin-bottom: 30px;
+}
+
+.new-chat {
+    width: 100%;
+    padding: 14px;
+    background: #7654e8;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+}
+
+.sidebar h3 {
+    color: #929bb0;
+    font-size: 13px;
+    margin-top: 30px;
+}
+
+#history button {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    background: #1c263d;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: right;
+}
+
+/* Main */
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+header {
+    height: 75px;
+    background: #11182b;
+    border-bottom: 1px solid #252d43;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+}
+
+.status {
+    color: #4ade80;
+    font-size: 13px;
+}
+
+#chatBox {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+}
+
+.welcome {
+    text-align: center;
+    margin-top: 100px;
+}
+
+.welcome h1 {
+    font-size: 35px;
+    color: #a78bfa;
+}
+
+.welcome p {
+    color: #9ca3af;
+}
+
+/* Messages */
+
+.message {
+    max-width: 75%;
+    padding: 15px 18px;
+    border-radius: 15px;
+    margin: 15px 0;
+    line-height: 2;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    background: #6941c6;
+    margin-right: auto;
+}
+
+.bot {
+    background: #1c2942;
+    margin-left: auto;
+}
+
+.message small {
+    display: block;
+    color: #b7bdd0;
+    font-size: 10px;
+    margin-top: 5px;
+}
+
+/* Input */
+
+.input-area {
+    padding: 20px;
+    display: flex;
+    gap: 12px;
+    border-top: 1px solid #252d43;
+    background: #11182b;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    background: #202b42;
+    border: 1px solid #39465f;
+    border-radius: 13px;
+    padding: 16px;
+    color: white;
+    outline: none;
+    font-size: 15px;
+}
+
+.send {
+    width: 55px;
+    background: #7654e8;
+    color: white;
+    border: none;
+    border-radius: 13px;
+    cursor: pointer;
+    font-size: 20px;
+}
+
+@media(max-width:650px) {
+    .sidebar {
+        width: 115px;
+        padding: 10px;
+    }
+
+    .logo {
+        font-size: 16px;
+    }
+
+    .welcome h1 {
+        font-size: 25px;
+    }
+
+    #chatBox {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+    <div class="logo">🤖 KHAR AI</div>
+
+    <button class="new-chat" id="newChat">
+        + گفتگوی جدید
+    </button>
+
+    <h3>تاریخچه گفتگوها</h3>
+
+    <div id="history"></div>
+
+</aside>
+
+<main class="main">
+
+    <header>
+        <strong>KHAR AI</strong>
+        <span class="status">● آنلاین</span>
+    </header>
+
+    <section id="chatBox">
+
+        <div class="welcome" id="welcome">
+            <h1>سلام! 👋</h1>
+            <p>من KHAR AI هستم. چطور می‌توانم کمکت کنم؟</p>
+        </div>
+
+    </section>
+
+    <footer class="input-area">
+
+        <input
+            id="userInput"
+            type="text"
+            placeholder="پیامت را بنویس..."
+        >
+
+        <button class="send" id="sendButton">
+            ➤
+        </button>
+
+    </footer>
+
+</main>
+
+<script>
+
+let chats = JSON.parse(
+    localStorage.getItem("kharChats") || "{}"
+);
+
+let current = null;
+
+const input = document.getElementById("userInput");
+const box = document.getElementById("chatBox");
+const historyBox = document.getElementById("history");
+
+function save() {
+    localStorage.setItem(
+        "kharChats",
+        JSON.stringify(chats)
+    );
+}
+
+function newChat() {
+    current = Date.now().toString();
+    chats[current] = [];
+    save();
+    render();
+}
+
+function addMessage(text, user, time) {
+
+    const message = document.createElement("div");
+
+    message.className =
+        "message " + (user ? "user" : "bot");
+
+    const content = document.createElement("div");
+    content.textContent =
+        (user ? "👤 " : "🤖 ") + text;
+
+    const date = document.createElement("small");
+    date.textContent = time;
+
+    message.append(content, date);
+
+    return message;
+}
+
+function answer(text) {
+
+    const t = text.toLowerCase();
+
+    if (t.includes("سلام"))
+        return "سلام! خوش اومدی به KHAR AI 😊";
+
+    if (t.includes("خوبی"))
+        return "ممنون! من آماده‌ام بهت کمک کنم.";
+
+    if (t.includes("اسمت"))
+        return "اسم من KHAR AI هست 🤖";
+
+    if (t.includes("ساعت"))
+        return "ساعت فعلی: " +
+            new Date().toLocaleTimeString("fa-IR");
+
+    if (t.includes("تاریخ"))
+        return "تاریخ امروز: " +
+            new Date().toLocaleDateString("fa-IR");
+
+    if (t.includes("خداحافظ"))
+        return "خداحافظ! امیدوارم روز خوبی داشته باشی 🌹";
+
+    if (t.includes("کمک"))
+        return "حتماً! بگو در چه زمینه‌ای کمکت کنم؟";
+
+    return "پیامت رو دریافت کردم! 😊 هنوز اطلاعات کافی برای پاسخ به این سؤال ندارم.";
+}
+
+function send() {
+
+    const text = input.value.trim();
+
+    if (!text || !current) return;
+
+    const time = new Date().toLocaleTimeString("fa-IR");
+
+    chats[current].push({
+        text: text,
+        user: true,
+        time: time
+    });
+
+    chats[current].push({
+        text: answer(text),
+        user: false,
+        time: time
+    });
+
+    input.value = "";
+
+    save();
+    render();
+}
+
+function render() {
+
+    box.replaceChildren();
+
+    const messages = chats[current] || [];
+
+    if (messages.length === 0) {
+
+        const welcome = document.createElement("div");
+        welcome.className = "welcome";
+
+        const title = document.createElement("h1");
+        title.textContent = "سلام! 👋";
+
+        const subtitle = document.createElement("p");
+        subtitle.textContent =
+            "من KHAR AI هستم. چطور می‌توانم کمکت کنم؟";
+
+        welcome.append(title, subtitle);
+        box.appendChild(welcome);
+
+    }
+
+    messages.forEach(m => {
+        box.appendChild(
+            addMessage(m.text, m.user, m.time)
+        );
+    });
+
+    box.scrollTop = box.scrollHeight;
+
+    historyBox.replaceChildren();
+
+    Object.keys(chats).forEach(id => {
+
+        const button = document.createElement("button");
+
+        button.textContent = "گفتگو " + id.slice(-5);
+
+        button.onclick = () => {
+            current = id;
+            render();
+        };
+
+        historyBox.appendChild(button);
+
+    });
+}
+
+document.getElementById("sendButton")
+    .addEventListener("click", send);
+
+document.getElementById("newChat")
+    .addEventListener("click", newChat);
+
+input.addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+        send();
+    }
+
+});
+
+function updateClock() {
+
+    document.querySelector("header strong")
+        .textContent = "KHAR AI | " +
+        new Date().toLocaleTimeString("fa-IR");
+
+}
+
+setInterval(updateClock, 1000);
+
+if (Object.keys(chats).length === 0) {
+    newChat();
+} else {
+    current = Object.keys(chats).pop();
+    render();
+}
+
+</script>
+
+</body>
+</html>
